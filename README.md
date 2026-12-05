@@ -1,6 +1,8 @@
 # Obaa Cyber Corps: clickable website prototype
 
-**Live prototype:** https://blinksitsolution-web.github.io/obaa-cyber-corps-website/
+**Prototype URL:** https://blinksitsolution-web.github.io/obaa-cyber-corps-website/
+
+GitHub Pages is not enabled yet, so that URL is not live. To publish it: **Settings → Pages → Build and deployment → Source: Deploy from a branch**, then branch **`main`** and folder **`/ (root)`**, and Save.
 
 This is a static, multi-page prototype for client review. It's plain HTML, CSS and vanilla JavaScript with no build step and no dependencies. The only external request is Google Fonts (Manrope and Inter).
 
