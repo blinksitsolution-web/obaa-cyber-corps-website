@@ -45,6 +45,8 @@ UI UX Pro Max v2 is installed for Cursor, Claude and the other assistants `uipro
 
 ## Admin demo
 
+`compare.html` lines up the live site, this branch's home page, and three admin looks: light (`/admin/`), glass (`/admin-glass/`), and dark elevation (`/admin-dark/`). They share one browser store. A Switch design control in each admin bar moves between them.
+
 `/admin/` is a static content studio for this prototype. The sign-in screen is a demo: it accepts any display name and any password, stores neither, and never sends them. Editors save into `localStorage` (`obaa-cms-v1`). The home page reads that store so a saved hero, section order, programme band, outreach cards, guides, FAQs, partner slots, or contact settings show up after a refresh. **Reset demo data** in the admin top bar clears the store and the home page returns to the HTML.
 
 Every admin page sends `noindex`. Inboxes for scam notes, contact messages and volunteer applications are placeholder UI. They are not connected to the public forms, and the scam inbox does not ask for a PIN, password or one-time code.

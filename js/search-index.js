@@ -1,6 +1,12 @@
 /* Static page index for the header search (palette). */
 window.OBAA_SEARCH = [
 {
+"t": "Compare designs",
+"u": "compare.html",
+"d": "Choose between the live site, this prototype, and three admin looks",
+"k": "compare admin glass dark light"
+},
+{
 "t": "Admin demo",
 "u": "admin/index.html",
 "d": "Demo sign-in for editing landing content in this browser",

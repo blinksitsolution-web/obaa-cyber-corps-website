@@ -37,7 +37,8 @@
     inbox: 'M3 13l2-8h14l2 8v5H3zM3 13h5l1 2h6l1-2h5',
     mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
     settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 12h2M18 12h2M12 4v2M12 18v2',
-    shield: 'M12 3l7 3v6c0 4.5-3 7-7 9-4-2-7-4.5-7-9V6z'
+    shield: 'M12 3l7 3v6c0 4.5-3 7-7 9-4-2-7-4.5-7-9V6z',
+    search: 'M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16M21 21l-4.3-4.3'
   };
   function toast(message) {
     var old = document.querySelector('.toast');
@@ -51,6 +52,24 @@
     catch (e) { return null; }
   }
   function uid(prefix) { return prefix + '-' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36); }
+  function themeName() { return document.body.getAttribute('data-theme') || 'light'; }
+  function themeFile() {
+    var file = (location.pathname.split('/').pop() || 'index.html').split('?')[0];
+    return file.indexOf('.') === -1 ? 'index.html' : file;
+  }
+  function switcher() {
+    var file = themeFile();
+    var current = themeName();
+    var box = el('nav', { class: 'switcher', 'aria-label': 'Switch design' });
+    [['../admin/' + file, 'Light', 'light'], ['../admin-glass/' + file, 'Glass', 'glass'], ['../admin-dark/' + file, 'Dark', 'dark']].forEach(function (item) {
+      var link = el('a', { href: item[0], text: item[1] });
+      if (item[2] === current) link.setAttribute('aria-current', 'true');
+      box.appendChild(link);
+    });
+    box.appendChild(el('a', { class: 'switch-compare', href: '../compare.html', text: 'Compare' }));
+    return box;
+  }
+  document.body.classList.add('theme-' + themeName());
 
   var NAV = [
     { group: 'Content', items: [
@@ -80,6 +99,8 @@
   renderApp();
 
   function renderSignin() {
+    var names = { light: 'v1 Light', glass: 'v2 Glass', dark: 'v3 Dark' };
+    document.title = 'Sign in · Admin ' + (names[themeName()] || 'demo');
     var card = el('form', { class: 'signin-card', autocomplete: 'off', novalidate: 'novalidate' });
     card.appendChild(el('img', { src: '../assets/logos/obaa-cyber-corps-logo-mark-180.png', alt: '', width: '64', height: '64' }));
     card.appendChild(el('h1', { text: 'Admin demo' }));
@@ -90,6 +111,7 @@
     card.appendChild(el('label', { for: 'demo-password', text: 'Password (ignored)' }, [password]));
     card.appendChild(el('button', { class: 'btn', type: 'submit', text: 'Enter demo' }));
     card.appendChild(el('p', { class: 'hint', text: 'Edits you make afterwards stay in this browser only. Reset them any time from the top bar.' }));
+    card.appendChild(switcher());
     card.appendChild(el('a', { href: '../index.html', text: 'Back to the public site' }));
     card.addEventListener('submit', function (event) {
       event.preventDefault();
@@ -109,14 +131,47 @@
       el('img', { src: '../assets/logos/obaa-cyber-corps-logo-mark-180.png', alt: '', width: '36', height: '36' }),
       el('span', {}, ['Obaa admin', el('small', { text: 'Demo · not live' })])
     ]));
+    var profile = el('div', { class: 'profile' });
+    profile.appendChild(el('img', { class: 'avatar', src: '../assets/logos/obaa-cyber-corps-logo-mark-180.png', alt: '', width: '58', height: '58' }));
+    profile.appendChild(el('div', { class: 'profile-text' }, [
+      el('p', { class: 'hello', text: 'Demo session' }),
+      el('p', { class: 'who', text: who && who.label ? who.label : 'Demo user' })
+    ]));
+    var compactBtn = el('button', { class: 'icon-round compact-btn', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Collapse sidebar' });
+    compactBtn.innerHTML = icon('M15 6l-6 6 6 6');
+    profile.appendChild(compactBtn);
+    side.appendChild(profile);
+    var searchWrap = el('label', { class: 'nav-search', for: 'nav-filter' });
+    var search = el('input', { id: 'nav-filter', type: 'search', placeholder: 'Search pages', autocomplete: 'off' });
+    searchWrap.appendChild(el('span', { class: 'sr-only', text: 'Filter admin pages' }));
+    searchWrap.appendChild(search);
+    searchWrap.insertAdjacentHTML('afterbegin', icon(ICONS.search));
+    side.appendChild(searchWrap);
     var nav = el('nav', { 'aria-label': 'Admin' });
     NAV.forEach(function (group) {
       nav.appendChild(el('h2', { text: group.group }));
       group.items.forEach(function (item) {
-        var link = el('a', { href: item[0], text: item[2] });
+        var link = el('a', { href: item[0], title: item[2] });
         link.insertAdjacentHTML('afterbegin', icon(ICONS[item[3]] || ICONS.list));
+        link.appendChild(el('span', { class: 'label', text: item[2] }));
         if (item[1] === page) link.setAttribute('aria-current', 'page');
         nav.appendChild(link);
+      });
+    });
+    search.addEventListener('input', function () {
+      var q = search.value.trim().toLowerCase();
+      nav.querySelectorAll('a').forEach(function (link) {
+        var label = link.querySelector('.label').textContent.toLowerCase();
+        link.hidden = !!q && label.indexOf(q) === -1;
+      });
+      nav.querySelectorAll('h2').forEach(function (heading) {
+        var sib = heading.nextElementSibling;
+        var any = false;
+        while (sib && sib.tagName !== 'H2') {
+          if (sib.tagName === 'A' && !sib.hidden) any = true;
+          sib = sib.nextElementSibling;
+        }
+        heading.hidden = !!q && !any;
       });
     });
     side.appendChild(nav);
@@ -129,6 +184,7 @@
     var menu = el('button', { class: 'btn ghost menu-btn', type: 'button', id: 'open-nav', 'aria-expanded': 'false', 'aria-controls': 'nav', text: 'Menu' });
     var title = el('h1', { id: 'page-title', text: 'Admin' });
     var spacer = el('div', { class: 'spacer' });
+    spacer.appendChild(switcher());
     spacer.appendChild(el('span', { class: 'badge', text: 'Signed in as ' + (who && who.label ? who.label : 'Demo user') }));
     spacer.appendChild(el('button', { class: 'btn warn', type: 'button', id: 'reset-demo', text: 'Reset demo data' }));
     top.appendChild(menu);
@@ -155,11 +211,44 @@
       sessionStorage.removeItem(CMS.SESSION);
       location.href = 'index.html';
     });
+    if (sessionStorage.getItem('obaa-admin-compact') === '1') {
+      shell.classList.add('compact');
+      compactBtn.setAttribute('aria-pressed', 'true');
+      compactBtn.setAttribute('aria-label', 'Expand sidebar');
+    }
+    compactBtn.addEventListener('click', function () {
+      var on = shell.classList.toggle('compact');
+      compactBtn.setAttribute('aria-pressed', String(on));
+      compactBtn.setAttribute('aria-label', on ? 'Expand sidebar' : 'Collapse sidebar');
+      sessionStorage.setItem('obaa-admin-compact', on ? '1' : '0');
+    });
     document.getElementById('reset-demo').addEventListener('click', function () {
-      if (!window.confirm('Clear landing-page edits stored in this browser?')) return;
-      CMS.reset();
-      toast('Demo content reset. The landing page is back to the published HTML.');
-      renderView();
+      var dlg = document.getElementById('reset-dialog');
+      if (!dlg) {
+        dlg = el('dialog', { id: 'reset-dialog', class: 'modal' });
+        dlg.appendChild(el('h2', { text: 'Reset demo data?' }));
+        dlg.appendChild(el('p', { text: 'This clears landing-page edits stored in this browser. The published HTML shows again. Nothing is sent to a server.' }));
+        var actions = el('div', { class: 'row' });
+        var cancel = el('button', { class: 'btn ghost', type: 'button', text: 'Cancel' });
+        var ok = el('button', { class: 'btn warn', type: 'button', text: 'Reset demo data' });
+        cancel.addEventListener('click', function () { dlg.close(); });
+        ok.addEventListener('click', function () {
+          CMS.reset();
+          dlg.close();
+          toast('Demo content reset. The landing page is back to the published HTML.');
+          renderView();
+        });
+        actions.appendChild(cancel);
+        actions.appendChild(ok);
+        dlg.appendChild(actions);
+        document.body.appendChild(dlg);
+      }
+      if (dlg.showModal) dlg.showModal();
+      else {
+        CMS.reset();
+        toast('Demo content reset. The landing page is back to the published HTML.');
+        renderView();
+      }
     });
 
     function renderView() {
@@ -240,6 +329,27 @@
         el('p', { class: 'hint', text: 'These counts are records in the demo store, not organisational statistics. The public landing page changes only after you save on an editor page.' })
       ]));
       content.appendChild(grid);
+      var max = 1;
+      cards.forEach(function (card) { if (card[0] > max) max = card[0]; });
+      var chart = el('div', { class: 'bars', role: 'img' });
+      var summary = cards.map(function (card) { return card[0] + ' ' + card[1]; }).join(', ');
+      chart.setAttribute('aria-label', 'Demo record counts. ' + summary);
+      cards.forEach(function (card) {
+        var row = el('div', { class: 'bar-row' });
+        row.appendChild(el('span', { text: card[1].replace('Placeholder ', '').replace(' showing', '').replace(' on the home page', '') }));
+        var track = el('div', { class: 'bar-track' });
+        var fill = el('div', { class: 'bar-fill' });
+        fill.style.width = Math.round((card[0] / max) * 100) + '%';
+        track.appendChild(fill);
+        row.appendChild(track);
+        row.appendChild(el('strong', { text: String(card[0]) }));
+        chart.appendChild(row);
+      });
+      content.appendChild(el('section', { class: 'panel chart-panel' }, [
+        el('h2', { text: 'Record mix' }),
+        el('p', { class: 'hint', text: 'A count of rows in this browser. These are not organisational statistics.' }),
+        chart
+      ]));
     }
 
     function viewHero(data) {
