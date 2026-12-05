@@ -1,6 +1,15 @@
 /* Shared admin chrome. Themes set colour; this file sets rhythm and hierarchy.
    Inter for UI. Manrope only on the page title. */
 h1,h2,h3{font-family:var(--f-body);font-weight:650}
+/* The search control is a label. Theme stylesheets set label { display: grid },
+   which stacks the icon above the field unless this more specific rule wins. */
+.side .nav-search{display:flex;flex-direction:row;align-items:center;gap:8px;height:36px;min-height:36px;padding:0 10px}
+.side .nav-search svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2}
+.side .nav-search input{flex:1;width:auto;min-width:0;height:32px;min-height:0;padding:0 0 0 2px;border:0;background:transparent;box-shadow:none;border-radius:0}
+.shell.compact .nav-search{display:none}
+@media (max-width:800px){
+  .shell.compact .nav-search{display:flex}
+}
 .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:0 0 8px}
 .page-head h1{font-family:var(--f-head);font-weight:800;font-size:28px;line-height:1.15;letter-spacing:-0.02em}
 .page-head p{margin:4px 0 0;max-width:66ch;color:var(--muted,var(--ink-2));font-size:14px;font-weight:400}

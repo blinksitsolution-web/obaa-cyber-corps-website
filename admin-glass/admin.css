@@ -176,7 +176,8 @@ select option{color:var(--ink)}
   .btn.menu-btn{display:inline-flex}
   .fields,.cards,.bar-row{grid-template-columns:1fr}
   .shell.compact .label{position:static;width:auto;height:auto;clip:auto}
-  .shell.compact .brand span,.shell.compact .profile-text,.shell.compact .nav-search,.shell.compact .side h2{display:initial}
+  .shell.compact .brand span,.shell.compact .profile-text,.shell.compact .side h2{display:initial}
+  .shell.compact .nav-search{display:flex}
   .shell.compact .side nav a:hover::after,.shell.compact .side nav a:focus-visible::after{content:none}
 }
 @media (prefers-reduced-motion:reduce){
