@@ -1,0 +1,719 @@
+/* Demo admin. Sign-in accepts anything and stores no password.
+   Content edits stay in localStorage under obaa-cms-v1. */
+(function () {
+  'use strict';
+  var CMS = window.OBAA_CMS;
+  if (!CMS) return;
+  var page = document.body.getAttribute('data-page') || 'signin';
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    attrs = attrs || {};
+    Object.keys(attrs).forEach(function (key) {
+      if (key === 'class') node.className = attrs[key];
+      else if (key === 'text') node.textContent = attrs[key];
+      else if (key === 'html') node.innerHTML = attrs[key];
+      else if (attrs[key] === false || attrs[key] == null) return;
+      else node.setAttribute(key, attrs[key]);
+    });
+    (children || []).forEach(function (child) {
+      if (child == null) return;
+      node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
+    });
+    return node;
+  }
+  function icon(path) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
+  }
+  var ICONS = {
+    house: 'M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z',
+    image: 'M4 5h16v14H4zM4 15l4-4 3 3 3-4 6 6',
+    list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+    book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3zM5 4v16',
+    calendar: 'M5 5h14v15H5zM5 9h14M8 3v4M16 3v4',
+    guide: 'M6 4h9l3 3v13H6zM15 4v4h4',
+    help: 'M12 18h.01M9.5 9a2.5 2.5 0 1 1 3.2 2.4c-.8.3-1.2.8-1.2 1.6V14',
+    users: 'M16 20v-1.5A3.5 3.5 0 0 0 12.5 15h-5A3.5 3.5 0 0 0 4 18.5V20M10 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19 20v-1.2A3 3 0 0 0 17 16',
+    inbox: 'M3 13l2-8h14l2 8v5H3zM3 13h5l1 2h6l1-2h5',
+    mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
+    settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 12h2M18 12h2M12 4v2M12 18v2',
+    shield: 'M12 3l7 3v6c0 4.5-3 7-7 9-4-2-7-4.5-7-9V6z'
+  };
+  function toast(message) {
+    var old = document.querySelector('.toast');
+    if (old) old.remove();
+    var node = el('div', { class: 'toast', role: 'status' }, [message]);
+    document.body.appendChild(node);
+    setTimeout(function () { if (node.parentNode) node.remove(); }, 4000);
+  }
+  function session() {
+    try { return JSON.parse(sessionStorage.getItem(CMS.SESSION) || 'null'); }
+    catch (e) { return null; }
+  }
+  function uid(prefix) { return prefix + '-' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36); }
+
+  var NAV = [
+    { group: 'Content', items: [
+      ['dashboard.html', 'dashboard', 'Overview', 'house'],
+      ['hero.html', 'hero', 'Hero', 'image'],
+      ['sections.html', 'sections', 'Sections', 'list'],
+      ['programmes.html', 'programmes', 'Programmes', 'book'],
+      ['outreach.html', 'outreach', 'Outreach events', 'calendar'],
+      ['guides.html', 'guides', 'Guides', 'guide'],
+      ['faqs.html', 'faqs', 'FAQs', 'help'],
+      ['partners.html', 'partners', 'Partners', 'users'],
+      ['media.html', 'media', 'Media library', 'image']
+    ]},
+    { group: 'Inboxes', items: [
+      ['scam-inbox.html', 'scam', 'Scam reports', 'shield'],
+      ['messages.html', 'messages', 'Messages', 'mail'],
+      ['volunteers.html', 'volunteers', 'Volunteers', 'users']
+    ]},
+    { group: 'System', items: [
+      ['settings.html', 'settings', 'Site settings', 'settings'],
+      ['users.html', 'users', 'Users and roles', 'users']
+    ]}
+  ];
+
+  if (page === 'signin') { renderSignin(); return; }
+  if (!session()) { location.replace('index.html'); return; }
+  renderApp();
+
+  function renderSignin() {
+    var card = el('form', { class: 'signin-card', autocomplete: 'off', novalidate: 'novalidate' });
+    card.appendChild(el('img', { src: '../assets/logos/obaa-cyber-corps-logo-mark-180.png', alt: '', width: '64', height: '64' }));
+    card.appendChild(el('h1', { text: 'Admin demo' }));
+    card.appendChild(el('p', { class: 'callout', text: 'Demo sign-in only. Any name and any password are accepted. The password is not stored, not checked, and not sent anywhere.' }));
+    var name = el('input', { id: 'display-name', type: 'text', autocomplete: 'off', maxlength: '80' });
+    var password = el('input', { id: 'demo-password', type: 'password', autocomplete: 'off' });
+    card.appendChild(el('label', { for: 'display-name', text: 'Display name (optional)' }, [name]));
+    card.appendChild(el('label', { for: 'demo-password', text: 'Password (ignored)' }, [password]));
+    card.appendChild(el('button', { class: 'btn', type: 'submit', text: 'Enter demo' }));
+    card.appendChild(el('p', { class: 'hint', text: 'Edits you make afterwards stay in this browser only. Reset them any time from the top bar.' }));
+    card.appendChild(el('a', { href: '../index.html', text: 'Back to the public site' }));
+    card.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var label = name.value.trim() || 'Demo user';
+      password.value = '';
+      sessionStorage.setItem(CMS.SESSION, JSON.stringify({ demo: true, label: label }));
+      location.href = 'dashboard.html';
+    });
+    document.body.appendChild(el('main', { class: 'signin', id: 'content' }, [card]));
+  }
+
+  function renderApp() {
+    var who = session();
+    var shell = el('div', { class: 'shell' });
+    var side = el('aside', { class: 'side', id: 'nav' });
+    side.appendChild(el('a', { class: 'brand', href: 'dashboard.html' }, [
+      el('img', { src: '../assets/logos/obaa-cyber-corps-logo-mark-180.png', alt: '', width: '36', height: '36' }),
+      el('span', {}, ['Obaa admin', el('small', { text: 'Demo · not live' })])
+    ]));
+    var nav = el('nav', { 'aria-label': 'Admin' });
+    NAV.forEach(function (group) {
+      nav.appendChild(el('h2', { text: group.group }));
+      group.items.forEach(function (item) {
+        var link = el('a', { href: item[0], text: item[2] });
+        link.insertAdjacentHTML('afterbegin', icon(ICONS[item[3]] || ICONS.list));
+        if (item[1] === page) link.setAttribute('aria-current', 'page');
+        nav.appendChild(link);
+      });
+    });
+    side.appendChild(nav);
+    side.appendChild(el('div', { class: 'side-foot' }, [
+      el('a', { class: 'btn ghost', href: '../index.html', text: 'View landing page' }),
+      el('button', { class: 'btn ghost', type: 'button', id: 'sign-out', text: 'Sign out of demo' })
+    ]));
+    var main = el('div', { class: 'main' });
+    var top = el('header', { class: 'top' });
+    var menu = el('button', { class: 'btn ghost menu-btn', type: 'button', id: 'open-nav', 'aria-expanded': 'false', 'aria-controls': 'nav', text: 'Menu' });
+    var title = el('h1', { id: 'page-title', text: 'Admin' });
+    var spacer = el('div', { class: 'spacer' });
+    spacer.appendChild(el('span', { class: 'badge', text: 'Signed in as ' + (who && who.label ? who.label : 'Demo user') }));
+    spacer.appendChild(el('button', { class: 'btn warn', type: 'button', id: 'reset-demo', text: 'Reset demo data' }));
+    top.appendChild(menu);
+    top.appendChild(title);
+    top.appendChild(spacer);
+    var bar = el('div', { class: 'demo-bar', text: 'Demo admin. No account is checked. Nothing you type is sent to a server. Report-a-scam, messages and volunteers shown here are placeholders.' });
+    var content = el('div', { class: 'content', id: 'content', tabindex: '-1' });
+    main.appendChild(top);
+    main.appendChild(bar);
+    main.appendChild(content);
+    shell.appendChild(side);
+    shell.appendChild(el('div', { class: 'scrim', id: 'scrim' }));
+    shell.appendChild(main);
+    document.body.appendChild(shell);
+
+    function closeNav() { shell.classList.remove('nav-open'); menu.setAttribute('aria-expanded', 'false'); }
+    menu.addEventListener('click', function () {
+      var open = !shell.classList.contains('nav-open');
+      shell.classList.toggle('nav-open', open);
+      menu.setAttribute('aria-expanded', String(open));
+    });
+    document.getElementById('scrim').addEventListener('click', closeNav);
+    document.getElementById('sign-out').addEventListener('click', function () {
+      sessionStorage.removeItem(CMS.SESSION);
+      location.href = 'index.html';
+    });
+    document.getElementById('reset-demo').addEventListener('click', function () {
+      if (!window.confirm('Clear landing-page edits stored in this browser?')) return;
+      CMS.reset();
+      toast('Demo content reset. The landing page is back to the published HTML.');
+      renderView();
+    });
+
+    function renderView() {
+      var data = CMS.current();
+      content.textContent = '';
+      var views = {
+        dashboard: viewDashboard,
+        hero: viewHero,
+        sections: viewSections,
+        programmes: function () { viewRecords(data, 'programmes', programmeFields(), 'Programme', blankProgramme); },
+        outreach: function () { viewRecords(data, 'events', eventFields(), 'Event', blankEvent); },
+        guides: function () { viewRecords(data, 'guides', guideFields(), 'Guide', blankGuide); },
+        faqs: function () { viewRecords(data, 'faqs', faqFields(), 'Question', blankFaq); },
+        partners: viewPartners,
+        media: viewMedia,
+        scam: function () { viewInbox(data, 'scamReports', 'Scam reports', scamFields(), blankScam); },
+        messages: function () { viewInbox(data, 'messages', 'Messages', messageFields(), blankMessage); },
+        volunteers: function () { viewInbox(data, 'volunteers', 'Volunteer applications', volunteerFields(), blankVolunteer); },
+        settings: viewSettings,
+        users: viewUsers
+      };
+      var titles = {
+        dashboard: 'Overview', hero: 'Hero', sections: 'Sections', programmes: 'Programmes',
+        outreach: 'Outreach events', guides: 'Guides and resources', faqs: 'FAQs',
+        partners: 'Partners and logos', media: 'Media library', scam: 'Report-a-scam inbox',
+        messages: 'Messages', volunteers: 'Volunteers', settings: 'Site settings', users: 'Users and roles'
+      };
+      title.textContent = titles[page] || 'Admin';
+      document.title = (titles[page] || 'Admin') + ' · Obaa admin demo';
+      (views[page] || viewDashboard)(data);
+    }
+    renderView();
+
+    function save(next, message) {
+      CMS.save(next);
+      toast(message || 'Saved in this browser. Refresh the landing page to see it.');
+    }
+    function errorSummary(form, problems) {
+      var old = form.querySelector('.summary');
+      if (old) old.remove();
+      if (!problems.length) return true;
+      var box = el('div', { class: 'summary', role: 'alert', tabindex: '-1' });
+      box.appendChild(el('h2', { id: 'error-title', text: 'There is a problem' }));
+      problems.forEach(function (problem) {
+        box.appendChild(el('a', { href: '#' + problem.id, text: problem.message }));
+      });
+      box.setAttribute('aria-labelledby', 'error-title');
+      form.insertBefore(box, form.firstChild);
+      box.focus();
+      return false;
+    }
+
+    function viewDashboard(data) {
+      function count(list, pred) {
+        return (list || []).filter(pred || function (item) { return item && item.visible !== false; }).length;
+      }
+      var open = function (list) { return (list || []).filter(function (item) { return item && item.status === 'New'; }).length; };
+      var cards = [
+        [count(data.sections), 'Sections visible', 'sections.html'],
+        [count(data.programmes), 'Programmes showing', 'programmes.html'],
+        [count(data.events), 'Outreach cards showing', 'outreach.html'],
+        [count(data.guides), 'Guides showing', 'guides.html'],
+        [open(data.scamReports), 'Placeholder scam notes marked New', 'scam-inbox.html'],
+        [open(data.messages), 'Placeholder messages marked New', 'messages.html'],
+        [open(data.volunteers), 'Placeholder applications marked New', 'volunteers.html'],
+        [(data.faqs || []).filter(function (item) { return item.visible !== false; }).length, 'FAQs showing on the home page', 'faqs.html']
+      ];
+      var grid = el('div', { class: 'cards' });
+      cards.forEach(function (card) {
+        grid.appendChild(el('article', { class: 'card' }, [
+          el('strong', { text: String(card[0]) }),
+          el('span', { text: card[1] }),
+          el('a', { href: card[2], text: 'Open' })
+        ]));
+      });
+      content.appendChild(el('section', { class: 'panel' }, [
+        el('h2', { text: 'Demo content in this browser' }),
+        el('p', { class: 'hint', text: 'These counts are records in the demo store, not organisational statistics. The public landing page changes only after you save on an editor page.' })
+      ]));
+      content.appendChild(grid);
+    }
+
+    function viewHero(data) {
+      var hero = CMS.clone(data.hero);
+      var form = el('form', { class: 'panel editor', novalidate: 'novalidate' });
+      form.appendChild(el('h2', { text: 'Hero' }));
+      form.appendChild(el('p', { class: 'hint', text: 'This updates the home hero only. Keep claims that already appear on the public site.' }));
+      var fields = [
+        ['pill', 'Eyebrow', 'text'],
+        ['line1', 'Headline line 1', 'text'],
+        ['line2', 'Headline line 2', 'text'],
+        ['line3', 'Headline line 3', 'text'],
+        ['line4', 'Headline emphasis', 'text'],
+        ['lead', 'Supporting paragraph', 'textarea'],
+        ['note', 'Short note under the paragraph', 'text'],
+        ['primaryLabel', 'Primary button label', 'text'],
+        ['primaryHref', 'Primary button link', 'text'],
+        ['secondaryLabel', 'Secondary button label', 'text'],
+        ['secondaryHref', 'Secondary button link', 'text'],
+        ['image', 'Image path', 'text'],
+        ['imageAlt', 'Image description', 'text']
+      ];
+      var inputs = {};
+      var grid = el('div', { class: 'fields' });
+      fields.forEach(function (spec) {
+        var id = 'hero-' + spec[0];
+        var control = spec[2] === 'textarea'
+          ? el('textarea', { id: id, rows: '4' })
+          : el('input', { id: id, type: 'text' });
+        control.value = hero[spec[0]] || '';
+        inputs[spec[0]] = control;
+        var label = el('label', { for: id, class: spec[2] === 'textarea' || spec[0] === 'imageAlt' ? 'wide' : '', text: spec[1] }, [control]);
+        grid.appendChild(label);
+      });
+      var preview = el('img', { alt: '', width: '320', height: '180', style: 'width:100%;max-width:420px;height:180px;object-fit:cover;border-radius:12px;background:#EAF3EC' });
+      function paintPreview() {
+        var src = inputs.image.value.trim();
+        if (/^assets\//.test(src) && src.indexOf('..') === -1) preview.src = '../' + src;
+        preview.alt = inputs.imageAlt.value;
+      }
+      paintPreview();
+      inputs.image.addEventListener('input', paintPreview);
+      form.appendChild(grid);
+      form.appendChild(preview);
+      form.appendChild(el('div', { class: 'row' }, [el('button', { class: 'btn', type: 'submit', text: 'Save hero' })]));
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var problems = [];
+        ['line1', 'lead', 'primaryLabel'].forEach(function (key) {
+          if (!inputs[key].value.trim()) problems.push({ id: 'hero-' + key, message: 'Fill in ' + key });
+        });
+        if (!errorSummary(form, problems)) return;
+        var next = CMS.current();
+        next.hero = {};
+        Object.keys(inputs).forEach(function (key) { next.hero[key] = inputs[key].value.trim(); });
+        save(next, 'Hero saved in this browser.');
+      });
+      content.appendChild(form);
+    }
+
+    function viewSections(data) {
+      var items = CMS.clone(data.sections || []);
+      var form = el('form', { class: 'panel editor', novalidate: 'novalidate' });
+      form.appendChild(el('h2', { text: 'Landing sections' }));
+      form.appendChild(el('p', { class: 'hint', text: 'Reorder or hide blocks on the home page. Hidden blocks stay in the page for the demo and can be turned back on.' }));
+      var list = el('div', { class: 'editor' });
+      function paint() {
+        list.textContent = '';
+        items.forEach(function (item, index) {
+          var box = el('article', { class: 'item' });
+          var show = el('input', { type: 'checkbox', id: 'sec-' + item.id });
+          show.checked = item.visible !== false;
+          show.addEventListener('change', function () { item.visible = show.checked; });
+          box.appendChild(el('header', {}, [
+            el('label', { class: 'check', for: 'sec-' + item.id, text: item.label || item.id }, [show]),
+            el('div', { class: 'row' }, [
+              el('button', { class: 'btn ghost', type: 'button', text: 'Up', disabled: index === 0 ? 'disabled' : null }),
+              el('button', { class: 'btn ghost', type: 'button', text: 'Down', disabled: index === items.length - 1 ? 'disabled' : null })
+            ])
+          ]));
+          var buttons = box.querySelectorAll('button');
+          buttons[0].addEventListener('click', function () { swap(index, index - 1); });
+          buttons[1].addEventListener('click', function () { swap(index, index + 1); });
+          list.appendChild(box);
+        });
+      }
+      function swap(a, b) {
+        if (b < 0 || b >= items.length) return;
+        var hold = items[a]; items[a] = items[b]; items[b] = hold;
+        paint();
+      }
+      paint();
+      form.appendChild(list);
+      form.appendChild(el('button', { class: 'btn', type: 'submit', text: 'Save section order' }));
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var next = CMS.current();
+        next.sections = items;
+        save(next, 'Section order saved in this browser.');
+      });
+      content.appendChild(form);
+    }
+
+    function programmeFields() {
+      return [
+        ['name', 'Name', 'text'], ['summary', 'Summary', 'textarea'], ['window', 'Dates', 'text'],
+        ['ctaBefore', 'Band text before the emphasis', 'text'], ['ctaEm', 'Emphasised words', 'text'],
+        ['ctaBody', 'Band paragraph', 'textarea'], ['button', 'Button label', 'text'], ['href', 'Button link', 'text']
+      ];
+    }
+    function blankProgramme() {
+      return { id: uid('prog'), name: 'Placeholder programme', summary: 'Placeholder — not a confirmed programme.', window: 'Date TBC', ctaBefore: 'Join the Corps', ctaEm: 'Apply Now', ctaBody: 'Placeholder text.', button: 'Apply now', href: 'join-the-corps.html', visible: false, placeholder: true };
+    }
+    function eventFields() {
+      return [
+        ['title', 'Title', 'text'], ['summary', 'Summary', 'textarea'], ['place', 'Place chip', 'text'],
+        ['when', 'When chip', 'text'], ['image', 'Image path', 'text'], ['alt', 'Image description', 'text']
+      ];
+    }
+    function blankEvent() {
+      return { id: uid('event'), title: 'Placeholder outreach', summary: 'Placeholder — not a confirmed event.', place: 'Place TBC', when: 'Date TBC', image: 'assets/img/placeholder-3d-question-mark.jpg', alt: 'Placeholder image', visible: false, placeholder: true };
+    }
+    function guideFields() {
+      return [['title', 'Title', 'text'], ['summary', 'Summary', 'text'], ['href', 'Link', 'text']];
+    }
+    function blankGuide() {
+      return { id: uid('guide'), title: 'Placeholder guide', summary: 'Placeholder — not a published guide.', href: 'free-safety-guides.html', visible: false, placeholder: true };
+    }
+    function faqFields() {
+      return [['q', 'Question', 'text'], ['a', 'Answer', 'textarea']];
+    }
+    function blankFaq() {
+      return { id: uid('faq'), q: 'Placeholder question', a: 'Placeholder answer. Do not invent an organisational claim.', visible: false, placeholder: true };
+    }
+
+    function viewRecords(data, key, specs, noun, blank) {
+      var items = CMS.clone(data[key] || []);
+      var form = el('form', { class: 'editor', novalidate: 'novalidate' });
+      var intro = key === 'programmes'
+        ? 'The first visible programme updates the Join the Corps band on the home page. New rows start as placeholders and stay hidden until you show them.'
+        : 'Shown rows appear on the home page. New rows are placeholders and start hidden. Do not add achievements, partners or statistics that are not already published.';
+      form.appendChild(el('section', { class: 'panel' }, [el('h2', { text: noun + 's' }), el('p', { class: 'hint', text: intro })]));
+      var list = el('div', { class: 'editor' });
+      function paint() {
+        list.textContent = '';
+        if (!items.length) list.appendChild(el('p', { class: 'empty-state', text: 'None yet.' }));
+        items.forEach(function (item, index) {
+          var box = el('article', { class: 'item' });
+          var grid = el('div', { class: 'fields' });
+          specs.forEach(function (spec) {
+            var id = key + '-' + index + '-' + spec[0];
+            var control = spec[2] === 'textarea' ? el('textarea', { id: id }) : el('input', { id: id, type: 'text' });
+            control.value = item[spec[0]] || '';
+            control.addEventListener('input', function () { item[spec[0]] = control.value; });
+            grid.appendChild(el('label', { for: id, class: spec[2] === 'textarea' ? 'wide' : '', text: spec[1] }, [control]));
+          });
+          var visible = el('input', { type: 'checkbox', id: key + '-vis-' + index });
+          visible.checked = item.visible !== false;
+          visible.addEventListener('change', function () { item.visible = visible.checked; });
+          box.appendChild(el('header', {}, [
+            el('strong', { text: (item.placeholder ? 'Placeholder · ' : '') + (item.name || item.title || item.q || noun) }),
+            el('div', { class: 'row' }, [
+              el('button', { class: 'btn ghost', type: 'button', text: 'Up' }),
+              el('button', { class: 'btn ghost', type: 'button', text: 'Down' }),
+              el('button', { class: 'btn warn', type: 'button', text: 'Remove' })
+            ])
+          ]));
+          var buttons = box.querySelectorAll('button');
+          buttons[0].addEventListener('click', function () { move(index, -1); });
+          buttons[1].addEventListener('click', function () { move(index, 1); });
+          buttons[2].addEventListener('click', function () { items.splice(index, 1); paint(); });
+          box.appendChild(grid);
+          box.appendChild(el('label', { class: 'check', for: visible.id, text: 'Show on the home page' }, [visible]));
+          list.appendChild(box);
+        });
+      }
+      function move(index, delta) {
+        var next = index + delta;
+        if (next < 0 || next >= items.length) return;
+        var hold = items[index]; items[index] = items[next]; items[next] = hold;
+        paint();
+      }
+      paint();
+      form.appendChild(list);
+      form.appendChild(el('div', { class: 'row' }, [
+        el('button', { class: 'btn ghost', type: 'button', id: 'add-row', text: 'Add placeholder' }),
+        el('button', { class: 'btn', type: 'submit', text: 'Save' })
+      ]));
+      form.querySelector('#add-row').addEventListener('click', function () { items.push(blank()); paint(); });
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var problems = [];
+        items.forEach(function (item, index) {
+          var required = specs[0][0];
+          if (!(item[required] || '').trim()) problems.push({ id: key + '-' + index + '-' + required, message: noun + ' ' + (index + 1) + ' needs a ' + specs[0][1].toLowerCase() });
+        });
+        if (!errorSummary(form, problems)) return;
+        var next = CMS.current();
+        next[key] = items;
+        save(next);
+      });
+      content.appendChild(form);
+    }
+
+    function viewPartners(data) {
+      var items = CMS.clone(data.partners || []);
+      var form = el('form', { class: 'panel editor', novalidate: 'novalidate' });
+      form.appendChild(el('h2', { text: 'Partner logo slots' }));
+      form.appendChild(el('p', { class: 'hint', text: 'The home page always labels these as placeholders. Do not enter an organisation name as if a partnership were confirmed. The section itself stays hidden until you show it under Sections.' }));
+      var list = el('div', { class: 'editor' });
+      function paint() {
+        list.textContent = '';
+        items.forEach(function (item, index) {
+          var id = 'partner-' + index;
+          var input = el('input', { id: id, type: 'text', value: item.label || '' });
+          input.addEventListener('input', function () { item.label = input.value; });
+          var show = el('input', { type: 'checkbox', id: id + '-v' });
+          show.checked = item.visible !== false;
+          show.addEventListener('change', function () { item.visible = show.checked; });
+          var box = el('article', { class: 'item' }, [
+            el('label', { for: id, text: 'Slot label' }, [input]),
+            el('label', { class: 'check', for: show.id, text: 'Include this slot' }, [show]),
+            el('button', { class: 'btn warn', type: 'button', text: 'Remove slot' })
+          ]);
+          box.querySelector('button').addEventListener('click', function () { items.splice(index, 1); paint(); });
+          list.appendChild(box);
+        });
+      }
+      paint();
+      form.appendChild(list);
+      form.appendChild(el('div', { class: 'row' }, [
+        el('button', { class: 'btn ghost', type: 'button', id: 'add-slot', text: 'Add placeholder slot' }),
+        el('button', { class: 'btn', type: 'submit', text: 'Save slots' })
+      ]));
+      form.querySelector('#add-slot').addEventListener('click', function () {
+        items.push({ id: uid('slot'), label: 'Logo needed', visible: true, placeholder: true });
+        paint();
+      });
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var next = CMS.current();
+        next.partners = items.map(function (item) { item.placeholder = true; return item; });
+        save(next, 'Partner slots saved. They stay marked as unconfirmed.');
+      });
+      content.appendChild(form);
+    }
+
+    function viewMedia(data) {
+      var heroSrc = (data.hero && data.hero.image) || '';
+      var panel = el('section', { class: 'panel' });
+      panel.appendChild(el('h2', { text: 'Media library' }));
+      panel.appendChild(el('p', { class: 'hint', text: 'Files already in this prototype. Choose one to use as the home hero image. Descriptions come from the file name; edit the hero description if it should be more specific.' }));
+      var grid = el('div', { class: 'media' });
+      (data.media || []).forEach(function (file) {
+        var button = el('button', { type: 'button', 'aria-pressed': file.src === heroSrc ? 'true' : 'false' });
+        button.appendChild(el('img', { src: '../' + file.src, alt: '' }));
+        button.appendChild(document.createTextNode(file.label));
+        button.addEventListener('click', function () {
+          var next = CMS.current();
+          next.hero = next.hero || {};
+          next.hero.image = file.src;
+          next.hero.imageAlt = file.label;
+          save(next, 'Hero image updated in this browser.');
+          viewMedia(CMS.current());
+        });
+        grid.appendChild(button);
+      });
+      panel.appendChild(grid);
+      content.textContent = '';
+      content.appendChild(panel);
+    }
+
+    function scamFields() {
+      return [['received', 'Received', 'text'], ['name', 'Name', 'text'], ['channel', 'Channel', 'select', ['SMS', 'Phone call', 'WhatsApp', 'Social media', 'Other']], ['summary', 'What happened (no secrets)', 'textarea'], ['status', 'Status', 'select', ['New', 'Reviewed', 'Archived']]];
+    }
+    function blankScam() {
+      return { id: uid('scam'), received: today(), name: 'Placeholder', channel: 'SMS', summary: 'Placeholder report. Do not record a PIN, password or one-time code.', status: 'New', placeholder: true };
+    }
+    function messageFields() {
+      return [['received', 'Received', 'text'], ['name', 'Name', 'text'], ['email', 'Email', 'text'], ['topic', 'Topic', 'text'], ['body', 'Message', 'textarea'], ['status', 'Status', 'select', ['New', 'Replied', 'Archived']]];
+    }
+    function blankMessage() {
+      return { id: uid('msg'), received: today(), name: 'Placeholder', email: 'placeholder@example.com', topic: 'General', body: 'Placeholder message. Not sent by a real person.', status: 'New', placeholder: true };
+    }
+    function volunteerFields() {
+      return [['received', 'Received', 'text'], ['name', 'Name', 'text'], ['interest', 'Interest', 'select', ['Translation', 'Events', 'Mentoring', 'Media', 'Transport']], ['note', 'Note', 'textarea'], ['status', 'Status', 'select', ['New', 'Reviewed', 'Archived']]];
+    }
+    function blankVolunteer() {
+      return { id: uid('vol'), received: today(), name: 'Placeholder applicant', interest: 'Events', note: 'Placeholder application. Not a real volunteer.', status: 'New', placeholder: true };
+    }
+    function today() {
+      var d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function viewInbox(data, key, heading, specs, blank) {
+      var items = CMS.clone(data[key] || []);
+      var form = el('form', { class: 'editor', novalidate: 'novalidate' });
+      var note = key === 'scamReports'
+        ? 'UI only. The public Report a Scam page does not submit into this inbox. Never ask for, or store, a password, PIN or one-time code.'
+        : 'UI only. These rows are placeholders for the demo and are not real submissions.';
+      form.appendChild(el('section', { class: 'panel' }, [
+        el('h2', { text: heading }),
+        el('p', { class: 'hint', text: note })
+      ]));
+      var tableWrap = el('div', { class: 'table-wrap' });
+      var table = el('table');
+      var head = el('tr');
+      ['', 'Received', 'From', 'Status', 'Summary'].forEach(function (label) { head.appendChild(el('th', { text: label, scope: 'col' })); });
+      table.appendChild(el('thead', {}, [head]));
+      var body = el('tbody');
+      items.forEach(function (item) {
+        var summary = item.summary || item.body || item.note || '';
+        body.appendChild(el('tr', {}, [
+          el('td', {}, [el('span', { class: 'badge', text: 'Placeholder' })]),
+          el('td', { text: item.received || '' }),
+          el('td', { text: item.name || '' }),
+          el('td', {}, [el('span', { class: item.status === 'New' ? 'badge' : 'badge ok', text: item.status || '' })]),
+          el('td', { text: summary.slice(0, 140) })
+        ]));
+      });
+      table.appendChild(body);
+      tableWrap.appendChild(table);
+      form.appendChild(tableWrap);
+      var editor = el('div', { class: 'editor' });
+      function paint() {
+        editor.textContent = '';
+        items.forEach(function (item, index) {
+          var box = el('article', { class: 'item' });
+          box.appendChild(el('header', {}, [el('strong', { text: 'Placeholder ' + (index + 1) }), el('button', { class: 'btn warn', type: 'button', text: 'Remove' })]));
+          box.querySelector('button').addEventListener('click', function () { items.splice(index, 1); paint(); rebuildTable(); });
+          var grid = el('div', { class: 'fields' });
+          specs.forEach(function (spec) {
+            var id = key + '-' + index + '-' + spec[0];
+            var control;
+            if (spec[2] === 'textarea') control = el('textarea', { id: id });
+            else if (spec[2] === 'select') {
+              control = el('select', { id: id });
+              spec[3].forEach(function (option) { control.appendChild(el('option', { value: option, text: option })); });
+            } else control = el('input', { id: id, type: 'text' });
+            control.value = item[spec[0]] || '';
+            control.addEventListener('input', function () { item[spec[0]] = control.value; });
+            control.addEventListener('change', function () { item[spec[0]] = control.value; });
+            grid.appendChild(el('label', { for: id, class: spec[2] === 'textarea' ? 'wide' : '', text: spec[1] }, [control]));
+          });
+          box.appendChild(grid);
+          editor.appendChild(box);
+        });
+      }
+      function rebuildTable() {
+        body.textContent = '';
+        items.forEach(function (item) {
+          var summary = item.summary || item.body || item.note || '';
+          body.appendChild(el('tr', {}, [
+            el('td', {}, [el('span', { class: 'badge', text: 'Placeholder' })]),
+            el('td', { text: item.received || '' }),
+            el('td', { text: item.name || '' }),
+            el('td', {}, [el('span', { class: item.status === 'New' ? 'badge' : 'badge ok', text: item.status || '' })]),
+            el('td', { text: summary.slice(0, 140) })
+          ]));
+        });
+      }
+      paint();
+      form.appendChild(editor);
+      form.appendChild(el('div', { class: 'row' }, [
+        el('button', { class: 'btn ghost', type: 'button', id: 'add-inbox', text: 'Add placeholder' }),
+        el('button', { class: 'btn', type: 'submit', text: 'Save inbox' })
+      ]));
+      form.querySelector('#add-inbox').addEventListener('click', function () { items.push(blank()); paint(); rebuildTable(); });
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (key === 'scamReports') {
+          var blocked = items.some(function (item) { return /(password|one-time code|\bpin\b|\botp\b)\s*[:=]\s*\S+/i.test(item.summary || ''); });
+          if (blocked) {
+            errorSummary(form, [{ id: key + '-0-summary', message: 'Remove any password, PIN or one-time code before saving.' }]);
+            return;
+          }
+        }
+        var next = CMS.current();
+        next[key] = items.map(function (item) { item.placeholder = true; return item; });
+        save(next, 'Inbox saved in this browser. The public site does not send these.');
+        rebuildTable();
+      });
+      content.appendChild(form);
+    }
+
+    function viewSettings(data) {
+      var settings = CMS.clone(data.settings);
+      var form = el('form', { class: 'panel editor', novalidate: 'novalidate' });
+      form.appendChild(el('h2', { text: 'Site settings' }));
+      form.appendChild(el('p', { class: 'hint', text: 'Updates the email, hours and social links on the home page. Hours on the public site are Monday to Friday, 6am–8pm.' }));
+      var email = el('input', { id: 'set-email', type: 'email', value: settings.email || '' });
+      var hours = el('input', { id: 'set-hours', type: 'text', value: settings.hours || '' });
+      var grid = el('div', { class: 'fields' }, [
+        el('label', { for: 'set-email', text: 'Email' }, [email]),
+        el('label', { for: 'set-hours', text: 'Hours' }, [hours])
+      ]);
+      var socialInputs = {};
+      Object.keys(settings.socials || {}).forEach(function (key) {
+        var id = 'set-' + key;
+        var input = el('input', { id: id, type: 'url', value: settings.socials[key] || '' });
+        socialInputs[key] = input;
+        grid.appendChild(el('label', { for: id, class: 'wide', text: key + ' URL' }, [input]));
+      });
+      form.appendChild(grid);
+      form.appendChild(el('button', { class: 'btn', type: 'submit', text: 'Save settings' }));
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var problems = [];
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) problems.push({ id: 'set-email', message: 'Enter an email address' });
+        if (!hours.value.trim()) problems.push({ id: 'set-hours', message: 'Enter the opening hours' });
+        Object.keys(socialInputs).forEach(function (key) {
+          if (!/^https:\/\//i.test(socialInputs[key].value.trim())) problems.push({ id: 'set-' + key, message: key + ' needs an https link' });
+        });
+        if (!errorSummary(form, problems)) return;
+        var next = CMS.current();
+        next.settings = { email: email.value.trim(), hours: hours.value.trim(), socials: {} };
+        Object.keys(socialInputs).forEach(function (key) { next.settings.socials[key] = socialInputs[key].value.trim(); });
+        save(next, 'Settings saved in this browser.');
+      });
+      content.appendChild(form);
+    }
+
+    function viewUsers(data) {
+      var items = CMS.clone(data.users || []);
+      var form = el('form', { class: 'panel editor', novalidate: 'novalidate' });
+      form.appendChild(el('h2', { text: 'Users and roles' }));
+      form.appendChild(el('p', { class: 'hint', text: 'Labels for the demo. Sign-in does not look at this list, and there is nowhere to store a password.' }));
+      var list = el('div', { class: 'editor' });
+      function paint() {
+        list.textContent = '';
+        items.forEach(function (item, index) {
+          var name = el('input', { id: 'user-name-' + index, type: 'text', value: item.name || '' });
+          var role = el('select', { id: 'user-role-' + index });
+          ['Admin', 'Editor', 'Viewer'].forEach(function (option) { role.appendChild(el('option', { value: option, text: option })); });
+          role.value = item.role || 'Viewer';
+          var note = el('input', { id: 'user-note-' + index, type: 'text', value: item.note || '' });
+          name.addEventListener('input', function () { item.name = name.value; });
+          role.addEventListener('change', function () { item.role = role.value; });
+          note.addEventListener('input', function () { item.note = note.value; });
+          var box = el('article', { class: 'item' }, [
+            el('div', { class: 'fields' }, [
+              el('label', { for: name.id, text: 'Display label' }, [name]),
+              el('label', { for: role.id, text: 'Role' }, [role]),
+              el('label', { for: note.id, class: 'wide', text: 'Note' }, [note])
+            ]),
+            el('button', { class: 'btn warn', type: 'button', text: 'Remove' })
+          ]);
+          box.querySelector('button').addEventListener('click', function () { items.splice(index, 1); paint(); });
+          list.appendChild(box);
+        });
+      }
+      paint();
+      form.appendChild(list);
+      form.appendChild(el('div', { class: 'row' }, [
+        el('button', { class: 'btn ghost', type: 'button', id: 'add-user', text: 'Add placeholder role' }),
+        el('button', { class: 'btn', type: 'submit', text: 'Save roles' })
+      ]));
+      form.querySelector('#add-user').addEventListener('click', function () {
+        items.push({ id: uid('user'), name: 'Placeholder — Demo Editor', role: 'Editor', note: 'Not a real account.', placeholder: true });
+        paint();
+      });
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var problems = [];
+        items.forEach(function (item, index) {
+          if (!(item.name || '').trim()) problems.push({ id: 'user-name-' + index, message: 'Each role needs a display label' });
+        });
+        if (!errorSummary(form, problems)) return;
+        var next = CMS.current();
+        next.users = items.map(function (item) { item.placeholder = true; return item; });
+        save(next, 'Roles saved in this browser. Sign-in still accepts anything.');
+      });
+      content.appendChild(form);
+    }
+  }
+})();

@@ -275,6 +275,7 @@
     var secs = $$('main > section, main > div.section');
     secs.forEach(function (s, i) {
       if (!i) return;
+      if (s.hasAttribute('hidden') || secs[i - 1].hasAttribute('hidden')) return;
       var own = getComputedStyle(s).backgroundColor, prev = getComputedStyle(secs[i - 1]).backgroundColor;
       if (own === prev || own === 'rgba(0, 0, 0, 0)' || prev === 'rgba(0, 0, 0, 0)' || s.classList.contains('cta-band') || secs[i - 1].classList.contains('cta-band') || s.classList.contains('hero') || secs[i - 1].classList.contains('hero')) return;
       var r = s.getBoundingClientRect();

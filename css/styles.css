@@ -2,7 +2,7 @@
    Design source: figma-import/v2 (Jack's mockups). Tokens: design-tokens-v2.json + design-system/tokens.json */
 :root{
   --forest:#14532D; --deep:#0B3D26; --orange:#F28C28; --orange-50:#FFF1DF; --white:#FFFFFF; --sand:#FAFAF7;
-  --ink:#17231C; --ink-2:#647067; --green-50:#EAF3EC; --green-600:#164A33; --green-500:#1D5A3E; --muted:#8A948C;
+  --ink:#17231C; --ink-2:#647067; --green-50:#EAF3EC; --green-600:#164A33; --green-500:#1D5A3E; --muted:#647067;
   --on-dark:#DCE6DF; --soon-fg:#8A4B00; --soon-fg-dark:#FFD9AE; --soon-bg-dark:#2C5A43;
   --line:#E3E5E1; --line-strong:#C9CEC9; --error:#B42318; --error-bg:#FEF3F2; --map-bg:#0B5D3B;
   --r-pill:999px; --r-card:24px; --r-card-sm:18px; --r-tile:14px;
@@ -28,7 +28,7 @@ p{margin:0}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .skip{position:absolute;left:12px;top:-60px;z-index:200;background:var(--deep);color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;transition:top var(--d-fast) var(--e-std)}
 .skip:focus{top:12px}
-:focus-visible{outline:3px solid var(--forest);outline-offset:2px}
+:focus-visible{outline:3px solid var(--forest);outline-offset:2px;scroll-margin-top:120px;scroll-margin-bottom:24px}
 .on-dark :focus-visible,.hero :focus-visible,.footer :focus-visible{outline-color:var(--orange)}
 
 /* ---------- Page transition (page-fade) ---------- */
@@ -268,7 +268,8 @@ a.card{text-decoration:none;color:inherit}
 textarea.control{min-height:120px;resize:vertical}
 select.control{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23647067' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:44px}
 .control::placeholder{color:#8A948C}
-.control:focus{outline:none;border-color:var(--forest);box-shadow:0 0 0 3px rgba(20,83,45,.18)}
+.control:focus{border-color:var(--forest);box-shadow:0 0 0 3px rgba(20,83,45,.18)}
+.control:focus-visible{outline:3px solid var(--forest);outline-offset:2px}
 .field.has-error .control{border-color:var(--error);background:var(--error-bg)}
 .err{display:flex;align-items:center;gap:6px;color:var(--error);font-size:13.5px;font-weight:600;line-height:18px;opacity:0;transform:translateY(-4px);max-height:0;overflow:hidden;transition:opacity var(--d-fast) var(--e-std),transform var(--d-fast) var(--e-std),max-height var(--d-fast) var(--e-std)}
 .field.has-error .err,.check-field.has-error .err{opacity:1;transform:none;max-height:60px}
@@ -702,10 +703,12 @@ body.has-toast .to-top{bottom:96px}
 @media (max-width:1024px){.uneven{grid-template-columns:1fr}.split[style*="300px"]{grid-template-columns:1fr!important}}
 .nav-link,.nav>li>a,.nav>li>button{white-space:nowrap}
 @media (max-width:640px){
-  .hero-media{height:280px}
-  .hero::before{background:linear-gradient(180deg,rgba(11,61,38,0) 0px,rgba(11,61,38,.15) 160px,var(--deep) 280px,var(--deep) 100%)}
-  .hero-inner{margin-top:-44px}
-  .hero .eyebrow-pill{margin-bottom:16px}
+  .hero-media{height:210px}
+  .hero::before{background:linear-gradient(180deg,rgba(11,61,38,0) 0px,rgba(11,61,38,.15) 120px,var(--deep) 210px,var(--deep) 100%)}
+  .hero-inner{margin-top:-36px}
+  .hero .eyebrow-pill{margin-bottom:12px}
+  .hero .lead{margin-bottom:16px}
+  .hero-note{margin:0 0 16px}
 }
 @media (max-width:640px){.hero h1 .line,.js .hero h1 .line[data-hero]{display:inline}.hero h1 .line::after{content:" "}}
 .marquee.offscreen .marquee-track{animation-play-state:paused}
@@ -713,3 +716,21 @@ body.has-toast .to-top{bottom:96px}
 @media (max-width:640px){.marquee-track img{height:130px}}
 @media (prefers-reduced-motion:reduce){.marquee{overflow-x:auto}.marquee-track{animation:none}.marquee-track img[aria-hidden]{display:none}.marquee-ctrl{display:none}}
 svg[hidden]{display:none!important}
+
+/* Landing and shared-component refinements */
+.hero-note{margin:-8px 0 28px;max-width:520px;font-size:14px;line-height:22px;font-weight:600;color:#FFF1DF}
+.f-hours{margin:8px 0 0;font-size:14px;line-height:20px;font-weight:600;color:#FFF1DF}
+.prototype-ribbon a{text-decoration:underline;text-underline-offset:2px}
+.stat .badge{white-space:normal;text-align:left}
+.social{position:relative}
+.utility .social::after,.footer .social::after{content:"";position:absolute;inset:-10px}
+.drawer-sub a,.drawer-extra a{min-height:44px}
+.drawer-extra a{padding:10px 0}
+.drawer .social{width:44px;height:44px}
+.acc + .card-link{margin-top:18px}
+.logo-slot{text-align:center;padding:12px}
+.logo-slot span{font-size:12px;line-height:16px}
+@media (max-width:1240px){
+  .nav,.header-actions .btn{display:none}
+  .menu-btn{display:inline-grid}
+}
