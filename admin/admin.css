@@ -15,7 +15,7 @@ img{max-width:100%;display:block}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--forest);font-weight:700}
-h1,h2,h3{font-family:var(--f-head);color:var(--deep);letter-spacing:-0.01em;margin:0}
+h1,h2,h3{font-family:var(--f-body);font-weight:650;color:var(--deep);letter-spacing:-0.01em;margin:0}
 :focus-visible{outline:3px solid var(--forest);outline-offset:2px}
 .skip{position:absolute;left:12px;top:-60px;z-index:50;background:var(--deep);color:#fff;padding:10px 14px;border-radius:8px;font-weight:700}
 .skip:focus{top:12px}
@@ -40,7 +40,7 @@ h1,h2,h3{font-family:var(--f-head);color:var(--deep);letter-spacing:-0.01em;marg
 .top h1{font-size:20px;line-height:1.2}
 .top .spacer{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .btn.menu-btn{display:none}
-.demo-bar{background:var(--orange-50);color:#8A4B00;font-size:13px;font-weight:700;padding:8px 20px}
+.demo-bar{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);font-size:13px;font-weight:600;padding:8px 20px}
 .content{padding:20px;display:grid;gap:16px}
 .scrim{display:none}
 
@@ -112,7 +112,12 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
   .side{transition:none}
 }
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.profile,.nav-search,.compact-btn,.chart-panel{display:none}
+.profile,.chart-panel{display:none}
+.compact-btn{width:36px;height:36px;border-radius:8px;display:inline-grid;place-items:center;padding:0;border:1px solid rgba(234,243,236,.3);background:transparent;color:#EAF3EC;flex:none}
+.compact-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
+.side .nav-search{margin:8px 12px;background:rgba(255,255,255,.08);border:1px solid rgba(234,243,236,.2);border-radius:8px;color:#EAF3EC}
+.side .nav-search input{background:transparent;color:#F4F8F5;border:0;box-shadow:none}
+.side .nav-search input::placeholder{color:#D5E3DA}
 .switcher{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .switcher a{min-height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--deep);text-decoration:none;font-size:13px;font-weight:700;display:inline-flex;align-items:center}
 .switcher a[aria-current="true"]{background:var(--deep);color:#fff;border-color:var(--deep)}

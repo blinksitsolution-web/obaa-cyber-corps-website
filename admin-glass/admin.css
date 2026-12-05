@@ -5,7 +5,7 @@
 :root{
   --forest:#14532D; --deep:#0B3D26; --orange:#F28C28; --cream:#FFF1DF;
   --white:#FFFFFF; --sand:#FAFAF7; --ink:#17231C; --green-50:#EAF3EC;
-  --text:#F4F8F5; --muted:#D5E3DA; --error:#FFD2CC;
+  --text:#F4F8F5; --muted:#D5E3DA; --heading:#FFF1DF; --error:#FFD2CC;
   --side:308px; --top:64px;
   --f-head:"Manrope",system-ui,sans-serif; --f-body:"Inter",system-ui,sans-serif;
   --d:180ms;
@@ -36,14 +36,14 @@ img{max-width:100%;display:block}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:#FFE7C2;font-weight:700}
-h1,h2,h3{font-family:var(--f-head);color:var(--cream);letter-spacing:-0.02em;margin:0}
+h1,h2,h3{font-family:var(--f-body);font-weight:650;color:var(--cream);letter-spacing:-0.02em;margin:0}
 :focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 .skip{position:absolute;left:12px;top:-60px;z-index:80;background:var(--deep);color:var(--cream);padding:10px 14px;border-radius:8px;font-weight:700}
 .skip:focus{top:12px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .noscript{margin:16px;padding:12px 14px;background:var(--deep);border-radius:12px}
 
-.glass,.side,.top,.card,.panel,.table-wrap,.item,.signin-card,.toast,.modal,.demo-bar,.nav-search,.switcher a,.icon-round{
+.glass,.side,.top,.card,.panel,.table-wrap,.item,.signin-card,.toast,.modal,.demo-bar,.nav-search,.switcher a,.icon-round,.stat,.inbox-card{
   background:
     linear-gradient(180deg, rgba(234,243,236,.28) 0%, rgba(234,243,236,.12) 50%, rgba(255,241,223,.16) 100%),
     rgba(11,61,38,.78);
@@ -185,13 +185,13 @@ select option{color:var(--ink)}
   .shell.compact .side nav a:hover::after,.shell.compact .side nav a:focus-visible::after{transform:none;top:8px}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .glass,.side,.top,.card,.panel,.table-wrap,.item,.signin-card,.toast,.modal,.demo-bar,.nav-search,.profile,.switcher a,.icon-round,.media button{
+  .glass,.side,.top,.card,.panel,.table-wrap,.item,.signin-card,.toast,.modal,.demo-bar,.nav-search,.profile,.switcher a,.icon-round,.media button,.stat,.inbox-card{
     background:#0B3D26;backdrop-filter:none;-webkit-backdrop-filter:none
   }
 }
 @media (prefers-reduced-transparency:reduce){
   body::before{filter:none;transform:none}
-  .glass,.side,.top,.card,.panel,.table-wrap,.item,.signin-card,.toast,.modal,.demo-bar,.nav-search,.profile,.switcher a,.icon-round,.media button,.side nav a[aria-current="page"]{
+  .glass,.side,.top,.card,.panel,.table-wrap,.item,.signin-card,.toast,.modal,.demo-bar,.nav-search,.profile,.switcher a,.icon-round,.media button,.stat,.inbox-card,.side nav a[aria-current="page"]{
     background:#0B3D26;backdrop-filter:none;-webkit-backdrop-filter:none
   }
 }

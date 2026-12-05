@@ -53,6 +53,21 @@
   }
   function uid(prefix) { return prefix + '-' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36); }
   function themeName() { return document.body.getAttribute('data-theme') || 'light'; }
+  function initials(name) {
+    var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'DU';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+  }
+  function readActivity() {
+    try { return JSON.parse(localStorage.getItem('obaa-cms-activity') || '[]') || []; }
+    catch (e) { return []; }
+  }
+  function logActivity(message) {
+    var list = readActivity();
+    list.unshift({ t: Date.now(), page: page, message: message });
+    try { localStorage.setItem('obaa-cms-activity', JSON.stringify(list.slice(0, 8))); } catch (e) {}
+  }
   function themeFile() {
     var file = (location.pathname.split('/').pop() || 'index.html').split('?')[0];
     return file.indexOf('.') === -1 ? 'index.html' : file;
@@ -127,20 +142,15 @@
     var who = session();
     var shell = el('div', { class: 'shell' });
     var side = el('aside', { class: 'side', id: 'nav' });
-    side.appendChild(el('a', { class: 'brand', href: 'dashboard.html' }, [
+    var brandRow = el('div', { class: 'brand-row' });
+    brandRow.appendChild(el('a', { class: 'brand', href: 'dashboard.html' }, [
       el('img', { src: '../assets/logos/obaa-cyber-corps-logo-mark-180.png', alt: '', width: '36', height: '36' }),
       el('span', {}, ['Obaa admin', el('small', { text: 'Demo · not live' })])
     ]));
-    var profile = el('div', { class: 'profile' });
-    profile.appendChild(el('img', { class: 'avatar', src: '../assets/logos/obaa-cyber-corps-logo-mark-180.png', alt: '', width: '58', height: '58' }));
-    profile.appendChild(el('div', { class: 'profile-text' }, [
-      el('p', { class: 'hello', text: 'Demo session' }),
-      el('p', { class: 'who', text: who && who.label ? who.label : 'Demo user' })
-    ]));
     var compactBtn = el('button', { class: 'icon-round compact-btn', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Collapse sidebar' });
     compactBtn.innerHTML = icon('M15 6l-6 6 6 6');
-    profile.appendChild(compactBtn);
-    side.appendChild(profile);
+    brandRow.appendChild(compactBtn);
+    side.appendChild(brandRow);
     var searchWrap = el('label', { class: 'nav-search', for: 'nav-filter' });
     var search = el('input', { id: 'nav-filter', type: 'search', placeholder: 'Search pages', autocomplete: 'off' });
     searchWrap.appendChild(el('span', { class: 'sr-only', text: 'Filter admin pages' }));
@@ -175,25 +185,45 @@
       });
     });
     side.appendChild(nav);
-    side.appendChild(el('div', { class: 'side-foot' }, [
-      el('a', { class: 'btn ghost', href: '../index.html', text: 'View landing page' }),
-      el('button', { class: 'btn ghost', type: 'button', id: 'sign-out', text: 'Sign out of demo' })
+    var displayName = who && who.label ? who.label : 'Demo user';
+    var userMenu = el('div', { class: 'user-menu' });
+    userMenu.appendChild(el('span', { class: 'initials', 'aria-hidden': 'true', text: initials(displayName) }));
+    userMenu.appendChild(el('div', { class: 'user-copy' }, [
+      el('strong', { text: displayName }),
+      el('span', { text: 'Demo session' })
     ]));
+    var account = el('details', { class: 'account' });
+    account.appendChild(el('summary', { 'aria-label': 'Account menu', text: 'Menu' }));
+    var accountList = el('div', { class: 'account-list' });
+    accountList.appendChild(el('a', { href: '../index.html', text: 'Preview site' }));
+    accountList.appendChild(el('button', { type: 'button', id: 'reset-demo', text: 'Reset demo data' }));
+    accountList.appendChild(el('button', { type: 'button', id: 'sign-out', text: 'Sign out' }));
+    account.appendChild(accountList);
+    userMenu.appendChild(account);
+    side.appendChild(el('div', { class: 'side-foot' }, [userMenu]));
     var main = el('div', { class: 'main' });
     var top = el('header', { class: 'top' });
     var menu = el('button', { class: 'btn ghost menu-btn', type: 'button', id: 'open-nav', 'aria-expanded': 'false', 'aria-controls': 'nav', text: 'Menu' });
-    var title = el('h1', { id: 'page-title', text: 'Admin' });
+    var title = el('p', { class: 'crumb', id: 'page-title', text: 'Admin' });
     var spacer = el('div', { class: 'spacer' });
     spacer.appendChild(switcher());
-    spacer.appendChild(el('span', { class: 'badge', text: 'Signed in as ' + (who && who.label ? who.label : 'Demo user') }));
-    spacer.appendChild(el('button', { class: 'btn warn', type: 'button', id: 'reset-demo', text: 'Reset demo data' }));
     top.appendChild(menu);
     top.appendChild(title);
     top.appendChild(spacer);
-    var bar = el('div', { class: 'demo-bar', text: 'Demo admin. No account is checked. Nothing you type is sent to a server. Report-a-scam, messages and volunteers shown here are placeholders.' });
+    var bar = null;
+    if (sessionStorage.getItem('obaa-demo-banner') !== 'off') {
+      bar = el('div', { class: 'demo-bar' });
+      bar.appendChild(el('p', { text: 'Demo only. Nothing you type is sent to a server. Inbox rows are sample placeholders.' }));
+      var dismiss = el('button', { type: 'button', text: 'Dismiss' });
+      dismiss.addEventListener('click', function () {
+        sessionStorage.setItem('obaa-demo-banner', 'off');
+        bar.remove();
+      });
+      bar.appendChild(dismiss);
+    }
     var content = el('div', { class: 'content', id: 'content', tabindex: '-1' });
     main.appendChild(top);
-    main.appendChild(bar);
+    if (bar) main.appendChild(bar);
     main.appendChild(content);
     shell.appendChild(side);
     shell.appendChild(el('div', { class: 'scrim', id: 'scrim' }));
@@ -234,6 +264,7 @@
         cancel.addEventListener('click', function () { dlg.close(); });
         ok.addEventListener('click', function () {
           CMS.reset();
+          try { localStorage.removeItem('obaa-cms-activity'); } catch (e) {}
           dlg.close();
           toast('Demo content reset. The landing page is back to the published HTML.');
           renderView();
@@ -284,7 +315,27 @@
 
     function save(next, message) {
       CMS.save(next);
-      toast(message || 'Saved in this browser. Refresh the landing page to see it.');
+      logActivity(message || 'Saved');
+      toast(message || 'Saved in this browser.');
+    }
+    function pageHead(heading, subtitle, primaryHref, primaryLabel) {
+      var head = el('header', { class: 'page-head' });
+      var copy = el('div', {}, [el('h1', { text: heading })]);
+      if (subtitle) copy.appendChild(el('p', { text: subtitle }));
+      head.appendChild(copy);
+      if (primaryHref) head.appendChild(el('a', { class: 'btn', href: primaryHref, text: primaryLabel }));
+      content.appendChild(head);
+      title.textContent = heading;
+    }
+    function saveBar(label) {
+      return el('div', { class: 'save-bar' }, [el('button', { class: 'btn', type: 'submit', text: label })]);
+    }
+    function introFor(key) {
+      if (key === 'programmes') return 'The first visible programme updates the Join the Corps band on the homepage.';
+      if (key === 'events') return 'Shown rows appear in the homepage outreach block.';
+      if (key === 'guides') return 'Shown rows appear in the homepage guides block.';
+      if (key === 'faqs') return 'Shown questions appear in the homepage FAQ block.';
+      return 'Edits stay in this browser until you reset demo data.';
     }
     function errorSummary(form, problems) {
       var old = form.querySelector('.summary');
@@ -302,61 +353,134 @@
     }
 
     function viewDashboard(data) {
-      function count(list, pred) {
-        return (list || []).filter(pred || function (item) { return item && item.visible !== false; }).length;
-      }
-      var open = function (list) { return (list || []).filter(function (item) { return item && item.status === 'New'; }).length; };
-      var cards = [
-        [count(data.sections), 'Sections visible', 'sections.html'],
-        [count(data.programmes), 'Programmes showing', 'programmes.html'],
-        [count(data.events), 'Outreach cards showing', 'outreach.html'],
-        [count(data.guides), 'Guides showing', 'guides.html'],
-        [open(data.scamReports), 'Placeholder scam notes marked New', 'scam-inbox.html'],
-        [open(data.messages), 'Placeholder messages marked New', 'messages.html'],
-        [open(data.volunteers), 'Placeholder applications marked New', 'volunteers.html'],
-        [(data.faqs || []).filter(function (item) { return item.visible !== false; }).length, 'FAQs showing on the home page', 'faqs.html']
-      ];
-      var grid = el('div', { class: 'cards' });
-      cards.forEach(function (card) {
-        grid.appendChild(el('article', { class: 'card' }, [
-          el('strong', { text: String(card[0]) }),
-          el('span', { text: card[1] }),
-          el('a', { href: card[2], text: 'Open' })
+      var editorName = (session() && session().label) || 'Demo user';
+      var activity = readActivity();
+      function newest(list) { return (list || []).filter(function (item) { return item && item.status === 'New'; }).length; }
+      var visibleSections = (data.sections || []).filter(function (item) { return item.visible !== false; }).length;
+      var inboxNew = newest(data.scamReports) + newest(data.messages) + newest(data.volunteers);
+      var gaps = attentionItems(data);
+      pageHead('Overview', 'Homepage content for this browser. Figures here are demo records, not organisation totals.', 'hero.html', 'Edit homepage');
+      var stats = el('div', { class: 'stats' });
+      [
+        [String(visibleSections), 'Sections live', 'of ' + (data.sections || []).length + ' homepage blocks'],
+        [String(inboxNew), 'Inbox new', 'sample rows marked new'],
+        [String(gaps.length), 'Open gaps', 'known content still missing'],
+        [activity.length ? String(activity.length) : '0', 'Saves here', activity.length ? 'in this browser' : 'none yet']
+      ].forEach(function (item) {
+        stats.appendChild(el('article', { class: 'stat' }, [
+          el('span', { text: item[1] }),
+          el('strong', { text: item[0] }),
+          el('small', { text: item[2] })
         ]));
       });
-      content.appendChild(el('section', { class: 'panel' }, [
-        el('h2', { text: 'Demo content in this browser' }),
-        el('p', { class: 'hint', text: 'These counts are records in the demo store, not organisational statistics. The public landing page changes only after you save on an editor page.' })
-      ]));
-      content.appendChild(grid);
-      var max = 1;
-      cards.forEach(function (card) { if (card[0] > max) max = card[0]; });
-      var chart = el('div', { class: 'bars', role: 'img' });
-      var summary = cards.map(function (card) { return card[0] + ' ' + card[1]; }).join(', ');
-      chart.setAttribute('aria-label', 'Demo record counts. ' + summary);
-      cards.forEach(function (card) {
-        var row = el('div', { class: 'bar-row' });
-        row.appendChild(el('span', { text: card[1].replace('Placeholder ', '').replace(' showing', '').replace(' on the home page', '') }));
-        var track = el('div', { class: 'bar-track' });
-        var fill = el('div', { class: 'bar-fill' });
-        fill.style.width = Math.round((card[0] / max) * 100) + '%';
-        track.appendChild(fill);
-        row.appendChild(track);
-        row.appendChild(el('strong', { text: String(card[0]) }));
-        chart.appendChild(row);
+      content.appendChild(stats);
+      var layout = el('div', { class: 'dash-grid' });
+      var tableWrap = el('div', { class: 'table-wrap' });
+      var table = el('table');
+      var head = el('tr');
+      ['Section', 'Status', 'Last edit', 'Editor', ''].forEach(function (label) { head.appendChild(el('th', { text: label, scope: 'col' })); });
+      table.appendChild(el('thead', {}, [head]));
+      var body = el('tbody');
+      (data.sections || []).forEach(function (section) {
+        var status = sectionStatus(section, data);
+        var last = activity.filter(function (entry) { return entry.page === sectionPage(section.id); })[0];
+        body.appendChild(el('tr', {}, [
+          el('td', { text: section.label || section.id }),
+          el('td', {}, [el('span', { class: 'pill pill-' + status.toLowerCase(), text: status })]),
+          el('td', { text: last ? formatWhen(last.t) : 'Not edited here' }),
+          el('td', { text: last ? editorName : '—' }),
+          el('td', {}, [el('a', { href: sectionPage(section.id) + '.html', text: 'Edit' })])
+        ]));
       });
-      content.appendChild(el('section', { class: 'panel chart-panel' }, [
-        el('h2', { text: 'Record mix' }),
-        el('p', { class: 'hint', text: 'A count of rows in this browser. These are not organisational statistics.' }),
-        chart
-      ]));
+      table.appendChild(body);
+      tableWrap.appendChild(table);
+      var statusPanel = el('section', { class: 'panel' }, [
+        el('h2', { text: 'Content status' }),
+        tableWrap
+      ]);
+      var attention = el('section', { class: 'panel' });
+      attention.appendChild(el('h2', { text: 'Needs attention' }));
+      var list = el('ul', { class: 'attention' });
+      if (!gaps.length) list.appendChild(el('li', { text: 'No known content gaps in this demo store.' }));
+      gaps.forEach(function (gap) {
+        var item = el('li');
+        item.appendChild(el('a', { href: gap.href, text: gap.title }));
+        item.appendChild(el('span', { text: gap.detail }));
+        list.appendChild(item);
+      });
+      attention.appendChild(list);
+      layout.appendChild(statusPanel);
+      layout.appendChild(attention);
+      content.appendChild(layout);
+      var inboxes = el('div', { class: 'inbox-row' });
+      [
+        ['Scam reports', newest(data.scamReports), 'scam-inbox.html'],
+        ['Messages', newest(data.messages), 'messages.html'],
+        ['Applications', newest(data.volunteers), 'volunteers.html']
+      ].forEach(function (box) {
+        inboxes.appendChild(el('a', { class: 'inbox-card', href: box[2] }, [
+          el('span', { text: box[0] }),
+          el('strong', { text: String(box[1]) }),
+          el('small', { text: box[1] === 1 ? 'marked new' : 'marked new' })
+        ]));
+      });
+      content.appendChild(inboxes);
+      var lower = el('div', { class: 'dash-grid' });
+      var feed = el('section', { class: 'panel' });
+      feed.appendChild(el('h2', { text: 'Recent activity' }));
+      var feedList = el('ul', { class: 'feed' });
+      if (!activity.length) feedList.appendChild(el('li', { class: 'empty-state', text: 'No saves in this browser yet.' }));
+      activity.forEach(function (entry) {
+        var li = el('li');
+        li.appendChild(el('strong', { text: entry.message || 'Saved' }));
+        li.appendChild(el('span', { text: formatWhen(entry.t) }));
+        feedList.appendChild(li);
+      });
+      feed.appendChild(feedList);
+      var quick = el('section', { class: 'panel' });
+      quick.appendChild(el('h2', { text: 'Quick actions' }));
+      var actions = el('div', { class: 'quick' });
+      [['hero.html', 'Edit homepage'], ['sections.html', 'Reorder sections'], ['scam-inbox.html', 'Review scam inbox'], ['settings.html', 'Site settings']].forEach(function (action) {
+        actions.appendChild(el('a', { href: action[0], text: action[1] }));
+      });
+      quick.appendChild(actions);
+      lower.appendChild(feed);
+      lower.appendChild(quick);
+      content.appendChild(lower);
+    }
+    function sectionPage(id) {
+      var map = { hero: 'hero', stats: 'sections', paths: 'sections', name: 'sections', why: 'sections', how: 'sections', where: 'sections', outreach: 'outreach', recognition: 'sections', guides: 'guides', faq: 'faqs', partners: 'partners', cta: 'programmes', support: 'settings' };
+      return map[id] || 'sections';
+    }
+    function sectionStatus(section, data) {
+      if (section.visible === false) return 'Hidden';
+      if (section.id === 'partners') return 'Draft';
+      if (section.id === 'outreach' && (data.events || []).some(function (event) { return event.visible !== false && /tbc/i.test(event.when || ''); })) return 'Draft';
+      return 'Published';
+    }
+    function attentionItems(data) {
+      var items = [
+        { title: 'Women trained', detail: 'Homepage still says count in progress.', href: 'sections.html' },
+        { title: 'Communities engaged', detail: 'Homepage still says count in progress.', href: 'sections.html' },
+        { title: 'Partner logos', detail: 'Logo slots are placeholders, not confirmed partners.', href: 'partners.html' },
+        { title: 'Phone or WhatsApp', detail: 'Settings store email and hours, not a phone number.', href: 'settings.html' },
+        { title: 'Safeguarding lead', detail: 'The public page names safe@ only, not a person.', href: '../safeguarding.html' }
+      ];
+      if ((data.events || []).some(function (event) { return /tbc/i.test(event.when || ''); })) {
+        items.push({ title: 'Akoase date', detail: 'The outreach card is still Date TBC.', href: 'outreach.html' });
+      }
+      items.push({ title: 'Donate', detail: 'The public donate page is still coming soon.', href: '../donate.html' });
+      return items;
+    }
+    function formatWhen(ts) {
+      try { return new Date(ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+      catch (e) { return ''; }
     }
 
     function viewHero(data) {
+      pageHead('Hero', 'This updates the homepage hero only. Keep claims that are already published.', '../index.html', 'Preview site');
       var hero = CMS.clone(data.hero);
       var form = el('form', { class: 'panel editor', novalidate: 'novalidate' });
-      form.appendChild(el('h2', { text: 'Hero' }));
-      form.appendChild(el('p', { class: 'hint', text: 'This updates the home hero only. Keep claims that already appear on the public site.' }));
       var fields = [
         ['pill', 'Eyebrow', 'text'],
         ['line1', 'Headline line 1', 'text'],
@@ -394,7 +518,7 @@
       inputs.image.addEventListener('input', paintPreview);
       form.appendChild(grid);
       form.appendChild(preview);
-      form.appendChild(el('div', { class: 'row' }, [el('button', { class: 'btn', type: 'submit', text: 'Save hero' })]));
+      form.appendChild(saveBar('Save hero'));
       form.addEventListener('submit', function (event) {
         event.preventDefault();
         var problems = [];
@@ -411,10 +535,9 @@
     }
 
     function viewSections(data) {
+      pageHead('Sections', 'Reorder or hide homepage blocks. Hidden blocks stay in the page and can be turned back on.', '../index.html', 'Preview site');
       var items = CMS.clone(data.sections || []);
       var form = el('form', { class: 'panel editor', novalidate: 'novalidate' });
-      form.appendChild(el('h2', { text: 'Landing sections' }));
-      form.appendChild(el('p', { class: 'hint', text: 'Reorder or hide blocks on the home page. Hidden blocks stay in the page for the demo and can be turned back on.' }));
       var list = el('div', { class: 'editor' });
       function paint() {
         list.textContent = '';
@@ -443,7 +566,7 @@
       }
       paint();
       form.appendChild(list);
-      form.appendChild(el('button', { class: 'btn', type: 'submit', text: 'Save section order' }));
+      form.appendChild(saveBar('Save section order'));
       form.addEventListener('submit', function (event) {
         event.preventDefault();
         var next = CMS.current();
@@ -487,11 +610,8 @@
 
     function viewRecords(data, key, specs, noun, blank) {
       var items = CMS.clone(data[key] || []);
+      pageHead(noun + 's', introFor(key), '../index.html', 'Preview site');
       var form = el('form', { class: 'editor', novalidate: 'novalidate' });
-      var intro = key === 'programmes'
-        ? 'The first visible programme updates the Join the Corps band on the home page. New rows start as placeholders and stay hidden until you show them.'
-        : 'Shown rows appear on the home page. New rows are placeholders and start hidden. Do not add achievements, partners or statistics that are not already published.';
-      form.appendChild(el('section', { class: 'panel' }, [el('h2', { text: noun + 's' }), el('p', { class: 'hint', text: intro })]));
       var list = el('div', { class: 'editor' });
       function paint() {
         list.textContent = '';
@@ -534,7 +654,7 @@
       }
       paint();
       form.appendChild(list);
-      form.appendChild(el('div', { class: 'row' }, [
+      form.appendChild(el('div', { class: 'save-bar' }, [
         el('button', { class: 'btn ghost', type: 'button', id: 'add-row', text: 'Add placeholder' }),
         el('button', { class: 'btn', type: 'submit', text: 'Save' })
       ]));
@@ -555,10 +675,9 @@
     }
 
     function viewPartners(data) {
+      pageHead('Partners', 'The homepage always marks these slots as unconfirmed. Do not enter a name as if a partnership were agreed.', 'sections.html', 'Show or hide the block');
       var items = CMS.clone(data.partners || []);
       var form = el('form', { class: 'panel editor', novalidate: 'novalidate' });
-      form.appendChild(el('h2', { text: 'Partner logo slots' }));
-      form.appendChild(el('p', { class: 'hint', text: 'The home page always labels these as placeholders. Do not enter an organisation name as if a partnership were confirmed. The section itself stays hidden until you show it under Sections.' }));
       var list = el('div', { class: 'editor' });
       function paint() {
         list.textContent = '';
@@ -580,7 +699,7 @@
       }
       paint();
       form.appendChild(list);
-      form.appendChild(el('div', { class: 'row' }, [
+      form.appendChild(el('div', { class: 'save-bar' }, [
         el('button', { class: 'btn ghost', type: 'button', id: 'add-slot', text: 'Add placeholder slot' }),
         el('button', { class: 'btn', type: 'submit', text: 'Save slots' })
       ]));
@@ -598,10 +717,10 @@
     }
 
     function viewMedia(data) {
+      pageHead('Media library', 'Files already in this prototype. Choosing one updates the homepage hero image.', 'hero.html', 'Edit hero text');
       var heroSrc = (data.hero && data.hero.image) || '';
       var panel = el('section', { class: 'panel' });
-      panel.appendChild(el('h2', { text: 'Media library' }));
-      panel.appendChild(el('p', { class: 'hint', text: 'Files already in this prototype. Choose one to use as the home hero image. Descriptions come from the file name; edit the hero description if it should be more specific.' }));
+      panel.appendChild(el('p', { class: 'hint', text: 'Descriptions come from the file name. Edit the hero description if it should be more specific.' }));
       var grid = el('div', { class: 'media' });
       (data.media || []).forEach(function (file) {
         var button = el('button', { type: 'button', 'aria-pressed': file.src === heroSrc ? 'true' : 'false' });
@@ -646,15 +765,9 @@
     }
 
     function viewInbox(data, key, heading, specs, blank) {
+      pageHead(heading, key === 'scamReports' ? 'UI only. Do not record a password, PIN or one-time code. The public page does not submit here.' : 'Sample rows for the demo. The public forms are not connected.', '../index.html', 'Preview site');
       var items = CMS.clone(data[key] || []);
       var form = el('form', { class: 'editor', novalidate: 'novalidate' });
-      var note = key === 'scamReports'
-        ? 'UI only. The public Report a Scam page does not submit into this inbox. Never ask for, or store, a password, PIN or one-time code.'
-        : 'UI only. These rows are placeholders for the demo and are not real submissions.';
-      form.appendChild(el('section', { class: 'panel' }, [
-        el('h2', { text: heading }),
-        el('p', { class: 'hint', text: note })
-      ]));
       var tableWrap = el('div', { class: 'table-wrap' });
       var table = el('table');
       var head = el('tr');
@@ -714,7 +827,7 @@
       }
       paint();
       form.appendChild(editor);
-      form.appendChild(el('div', { class: 'row' }, [
+      form.appendChild(el('div', { class: 'save-bar' }, [
         el('button', { class: 'btn ghost', type: 'button', id: 'add-inbox', text: 'Add placeholder' }),
         el('button', { class: 'btn', type: 'submit', text: 'Save inbox' })
       ]));
@@ -737,10 +850,9 @@
     }
 
     function viewSettings(data) {
+      pageHead('Site settings', 'Email, hours and social links on the homepage. Public hours are Monday to Friday, 6am–8pm.', '../index.html', 'Preview site');
       var settings = CMS.clone(data.settings);
       var form = el('form', { class: 'panel editor', novalidate: 'novalidate' });
-      form.appendChild(el('h2', { text: 'Site settings' }));
-      form.appendChild(el('p', { class: 'hint', text: 'Updates the email, hours and social links on the home page. Hours on the public site are Monday to Friday, 6am–8pm.' }));
       var email = el('input', { id: 'set-email', type: 'email', value: settings.email || '' });
       var hours = el('input', { id: 'set-hours', type: 'text', value: settings.hours || '' });
       var grid = el('div', { class: 'fields' }, [
@@ -755,7 +867,7 @@
         grid.appendChild(el('label', { for: id, class: 'wide', text: key + ' URL' }, [input]));
       });
       form.appendChild(grid);
-      form.appendChild(el('button', { class: 'btn', type: 'submit', text: 'Save settings' }));
+      form.appendChild(saveBar('Save settings'));
       form.addEventListener('submit', function (event) {
         event.preventDefault();
         var problems = [];
@@ -774,10 +886,9 @@
     }
 
     function viewUsers(data) {
+      pageHead('Users and roles', 'Labels for the demo. Sign-in does not check this list, and no password is stored.', '../index.html', 'Preview site');
       var items = CMS.clone(data.users || []);
       var form = el('form', { class: 'panel editor', novalidate: 'novalidate' });
-      form.appendChild(el('h2', { text: 'Users and roles' }));
-      form.appendChild(el('p', { class: 'hint', text: 'Labels for the demo. Sign-in does not look at this list, and there is nowhere to store a password.' }));
       var list = el('div', { class: 'editor' });
       function paint() {
         list.textContent = '';
@@ -804,7 +915,7 @@
       }
       paint();
       form.appendChild(list);
-      form.appendChild(el('div', { class: 'row' }, [
+      form.appendChild(el('div', { class: 'save-bar' }, [
         el('button', { class: 'btn ghost', type: 'button', id: 'add-user', text: 'Add placeholder role' }),
         el('button', { class: 'btn', type: 'submit', text: 'Save roles' })
       ]));
