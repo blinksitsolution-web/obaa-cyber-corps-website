@@ -41,7 +41,7 @@ All links are relative, so the site works under the `/<repo>/` sub-path. `404.ht
 
 ## Design system
 
-UI UX Pro Max v2 is installed for Cursor, Claude and the other assistants `uipro init --ai all` supports. The generator output is in `design-system/` (`MASTER.md`, page overrides, plus `obaa-cyber-corps/` and `obaa-admin/`). The site keeps the existing green and orange palette and Manrope / Inter. Differences from the generator are listed in `design-system/DEVIATIONS.md`.
+UI UX Pro Max v2 is installed for Cursor, Claude and the other assistants `uipro init --ai all` supports, except the GitHub Copilot copy. That copy lives under `.github/prompts`, which SonarCloud analyzes, and its CLI helpers fail the new-code security rating. The same skill is in `.cursor/skills/ui-ux-pro-max` and `.claude/skills/ui-ux-pro-max`. The generator output is in `design-system/` (`MASTER.md`, page overrides, plus `obaa-cyber-corps/` and `obaa-admin/`). The site keeps the existing green and orange palette and Manrope / Inter. Differences from the generator are listed in `design-system/DEVIATIONS.md`.
 
 ## Admin demo
 
