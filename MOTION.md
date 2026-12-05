@@ -55,7 +55,7 @@ Also added (not a spec id): a page fade on internal link navigation, a back-to-t
 
 ## Skipped (9 of 45)
 
-These are admin dashboard animations. The public prototype has no admin screens, so there's nothing for them to run on:
+These were specified as admin dashboard animations. `/admin/` is a separate demo and does not run them: there is no chart, skeleton loader, file upload, or real sign-in. The admin uses short CSS transitions, turns them off under `prefers-reduced-motion`, and stores no credentials.
 
 | id | Reason |
 |---|---|

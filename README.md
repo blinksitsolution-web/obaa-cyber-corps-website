@@ -39,6 +39,18 @@ All links are relative, so the site works under the `/<repo>/` sub-path. `404.ht
 | `assets/` | Optimised photos, illustrations, logos and favicon |
 | `MOTION.md` | Each motion spec id mapped to its implementation, or the reason it was skipped |
 
+## Design system
+
+UI UX Pro Max v2 is installed for Cursor, Claude and the other assistants `uipro init --ai all` supports, except the GitHub Copilot copy. That copy lives under `.github/prompts`, which SonarCloud analyzes, and its CLI helpers fail the new-code security rating. The same skill is in `.cursor/skills/ui-ux-pro-max` and `.claude/skills/ui-ux-pro-max`. The generator output is in `design-system/` (`MASTER.md`, page overrides, plus `obaa-cyber-corps/` and `obaa-admin/`). The site keeps the existing green and orange palette and Manrope / Inter. Differences from the generator are listed in `design-system/DEVIATIONS.md`.
+
+## Admin demo
+
+`compare.html` lines up the live site, this branch's home page, and three admin looks: light (`/admin/`), glass (`/admin-glass/`), and dark elevation (`/admin-dark/`). They share one browser store. A Switch design control in each admin bar moves between them.
+
+`/admin/` is a static content studio for this prototype. The sign-in screen is a demo: it accepts any display name and any password, stores neither, and never sends them. Editors save into `localStorage` (`obaa-cms-v1`). The home page reads that store so a saved hero, section order, programme band, outreach cards, guides, FAQs, partner slots, or contact settings show up after a refresh. **Reset demo data** in the admin top bar clears the store and the home page returns to the HTML.
+
+Every admin page sends `noindex`. Inboxes for scam notes, contact messages and volunteer applications are placeholder UI. They are not connected to the public forms, and the scam inbox does not ask for a PIN, password or one-time code.
+
 ## Placeholders still to fill
 
 Anything we couldn't confirm from the live site shows as "Coming soon", "Date TBC", "Count in progress", "Photo needed" or "Content needed" instead of an invented value. Examples: the number of women trained, the curriculum, payment details, partner logos, and dates and photos for some outreaches.
